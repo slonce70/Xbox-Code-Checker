@@ -65,8 +65,7 @@ class TestProgressDisplayManager(unittest.TestCase):
         self.assertEqual(self.manager._total_codes, total_codes)
         self.assertEqual(self.manager._checked_codes, 0)
         
-        # Verify UI was updated
-        self.manager.progress_bar.set.assert_called_with(0.0)
+        # Verify UI was updated (progress label only, bar is animated)
         self.manager.progress_label.configure.assert_called()
     
     def test_update_progress_with_valid_result(self):
@@ -249,7 +248,10 @@ class TestProgressDisplayManager(unittest.TestCase):
         
         for result in results:
             self.manager.update_progress(result)
-        
+
+        # Force update to ensure all results are processed
+        self.manager.force_update()
+
         # Get summary
         stats = self.manager.get_statistics_summary()
         

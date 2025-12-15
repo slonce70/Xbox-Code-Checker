@@ -6,7 +6,7 @@ import os
 import json
 import csv
 from datetime import datetime
-from typing import List, Dict, Any, Optional, Tuple
+from typing import List, Dict, Any, Optional, Tuple, Iterator
 from pathlib import Path
 
 from .models import CodeResult, CodeStatus, WLIDToken, FileSizeError
@@ -94,28 +94,26 @@ class FileManager:
         
         try:
             with open(filepath, 'r', encoding='utf-8') as f:
-                lines = f.readlines()
-            
-            for line_num, line in enumerate(lines, 1):
-                line = line.strip()
-                if not line or line.startswith('#'):
-                    continue
-                
-                try:
-                    # Обрабатываем разные форматы WLID
-                    if line.startswith('WLID1.0='):
-                        token_value = line
-                    else:
-                        # Предполагаем, что это просто значение токена
-                        token_value = line.strip('"\'')
+                for line_num, line in enumerate(f, 1):
+                    line = line.strip()
+                    if not line or line.startswith('#'):
+                        continue
                     
-                    if token_value:
-                        tokens.append(WLIDToken(token=token_value))
-                    else:
-                        errors.append(f"Строка {line_num}: Пустой токен")
+                    try:
+                        # Обрабатываем разные форматы WLID
+                        if line.startswith('WLID1.0='):
+                            token_value = line
+                        else:
+                            # Предполагаем, что это просто значение токена
+                            token_value = line.strip('"\'')
                         
-                except Exception as e:
-                    errors.append(f"Строка {line_num}: {str(e)}")
+                        if token_value:
+                            tokens.append(WLIDToken(token=token_value))
+                        else:
+                            errors.append(f"Строка {line_num}: Пустой токен")
+
+                    except Exception as e:
+                        errors.append(f"Строка {line_num}: {str(e)}")
             
             if not tokens:
                 errors.append("В файле не найдено валидных WLID токенов")
@@ -171,24 +169,22 @@ class FileManager:
         
         try:
             with open(filepath, 'r', encoding='utf-8') as f:
-                lines = f.readlines()
-            
-            for line_num, line in enumerate(lines, 1):
-                line = line.strip()
-                if not line or line.startswith('#'):
-                    continue
-                
-                # Пытаемся отформатировать код
-                formatted_code = self.format_xbox_code(line)
-                
-                if formatted_code:
-                    codes.append(formatted_code)
-                else:
-                    # Проверяем, может код уже в правильном формате
-                    if self.validate_xbox_code(line):
-                        codes.append(line.upper())
+                for line_num, line in enumerate(f, 1):
+                    line = line.strip()
+                    if not line or line.startswith('#'):
+                        continue
+
+                    # Пытаемся отформатировать код
+                    formatted_code = self.format_xbox_code(line)
+
+                    if formatted_code:
+                        codes.append(formatted_code)
                     else:
-                        errors.append(f"Строка {line_num}: Неверный формат кода '{line}' (должно быть 25 символов)")
+                        # Проверяем, может код уже в правильном формате
+                        if self.validate_xbox_code(line):
+                            codes.append(line.upper())
+                        else:
+                            errors.append(f"Строка {line_num}: Неверный формат кода '{line}' (должно быть 25 символов)")
             
             if not codes:
                 errors.append("В файле не найдено валидных Xbox кодов")

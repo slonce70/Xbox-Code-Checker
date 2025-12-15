@@ -3,9 +3,11 @@ Main application class for Xbox Code Checker GUI
 """
 
 import customtkinter as ctk
+import tkinter as tk
 import threading
 import os
 import logging
+import logging.handlers
 from typing import Optional
 
 from .gui.main_window import MainWindow
@@ -51,11 +53,20 @@ class XboxCodeCheckerApp:
     
     def setup_logging(self) -> None:
         """Setup basic logging configuration"""
+        # Create RotatingFileHandler
+        # Max size: 5 MB, Backup count: 3
+        file_handler = logging.handlers.RotatingFileHandler(
+            'app.log',
+            maxBytes=5*1024*1024,
+            backupCount=3,
+            encoding='utf-8'
+        )
+
         logging.basicConfig(
             level=logging.INFO,
             format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
             handlers=[
-                logging.FileHandler('app.log', encoding='utf-8'),
+                file_handler,
                 logging.StreamHandler()
             ]
         )
@@ -72,12 +83,30 @@ class XboxCodeCheckerApp:
         self.center_window()
         
         # Set icon if available
-        icon_path = os.path.join("assets", "icon.ico")
-        if os.path.exists(icon_path):
-            try:
-                self.root.iconbitmap(icon_path)
-            except Exception:
-                pass  # Ignore if icon can't be loaded
+        self._set_icon()
+
+    def _set_icon(self) -> None:
+        """Set application icon safely across platforms"""
+        import platform
+        system = platform.system()
+
+        try:
+            if system == "Windows":
+                icon_path = os.path.join("assets", "icon.ico")
+                if os.path.exists(icon_path):
+                    self.root.iconbitmap(icon_path)
+            elif system == "Linux":
+                # For Linux we prefer PNG
+                icon_path = os.path.join("assets", "icon.png")
+                if os.path.exists(icon_path):
+                    # For tkinter on Linux we often use PhotoImage for iconphoto
+                    icon_image = tk.PhotoImage(file=icon_path)
+                    self.root.iconphoto(True, icon_image)
+            # macOS typically handles app icons via the bundle, but we can try iconbitmap if needed
+            # or just rely on default system handling to avoid errors
+        except Exception as e:
+            logging.warning(f"Could not load icon: {e}")
+            pass  # Ignore if icon can't be loaded
     
     def center_window(self) -> None:
         """Center the window on the screen"""
